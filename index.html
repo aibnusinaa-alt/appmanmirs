@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Perangkat Ajar Madrasah</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Perangkat%20Ajar%20Madrasah%22%2C%22short_name%22%3A%22Perangkat%20Ajar%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffffff%22%2C%22theme_color%22%3A%22%230f766e%22%7D">
+<style>
+:root{--p:#0f766e;--t:#0f172a;--m:#64748b;--l:#e2e8f0;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--t);background:#fff}
+h2,h3{margin:0}
+[data-a]{cursor:pointer}
+td a[data-a]{color:var(--p);font-weight:600}
+.glass{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--l);border-radius:16px;box-shadow:0 6px 28px rgba(15,23,42,.07)}
+#nav{position:fixed;z-index:20;display:flex;gap:4px;padding:8px}
+#nav a{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;color:var(--m);white-space:nowrap;font-weight:500}
+#nav a.on{background:var(--p);color:#fff}
+main{padding:20px}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+button,input,select,textarea{font:inherit}
+.btn{display:inline-block;background:var(--p);color:#fff;border:0;border-radius:10px;padding:8px 14px}
+.btn.g{background:#fff;color:var(--t);border:1px solid var(--l)}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--l);border-radius:10px;background:#fff}
+label{display:block;font-weight:600;margin:10px 0 4px;font-size:13px}
+label.chk{display:inline-flex;gap:6px;align-items:center;margin:2px 12px 2px 0;font-weight:400}
+label.chk input{width:auto}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 10px;border-bottom:1px solid var(--l);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--m)}
+.empty{padding:40px;text-align:center;color:var(--m)}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px}
+.ban{background:#fef3c7;color:#92400e;padding:8px 14px;font-size:13px;text-align:center}
+.tag{padding:1px 8px;border-radius:99px;background:#ccfbf1;color:#115e59;font-size:12px}
+#pr{display:none}
+@media(min-width:861px){#nav{left:10px;top:10px;bottom:10px;width:230px;flex-direction:column;overflow:auto}main{margin-left:250px}}
+@media(max-width:860px){#nav{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));overflow-x:auto;border-radius:20px}main{padding-bottom:110px}}
+@media print{#app{display:none!important}#pr{display:block}#pr table{border-collapse:collapse;width:100%;font-size:12px}#pr th,#pr td{border:1px solid #888;padding:5px}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="pr"></div>
+<script type="module">
+// KONFIGURASI APLIKASI
+const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
+
+// PASTE FIREBASE CONFIG ANDA DI SINI
+const firebaseConfig = {
+  apiKey: "AIzaSyBwtMRfwrTPBc6swURBpRQiYbyuWDbdCSI",
+  authDomain: "managementmirs.firebaseapp.com",
+  projectId: "managementmirs",
+  storageBucket: "managementmirs.firebasestorage.app",
+  messagingSenderId: "470353915631",
+  appId: "1:470353915631:web:b1858452d501fa98a7351a"
+};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const hash=async(p,s)=>{const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(s),iterations:100000,hash:'SHA-256'},k,256))))};
+const toast=m=>{const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;z-index:99;max-width:90vw';document.body.append(d);setTimeout(()=>d.remove(),4000)};
+
+const DIM=['Keimanan dan Ketakwaan','Kewargaan','Penalaran Kritis','Kreativitas','Kolaborasi','Kemandirian','Kesehatan','Komunikasi'];
+const PC=['Cinta Allah Swt. dan Rasul-Nya','Cinta Ilmu','Cinta Diri dan Sesama','Cinta Lingkungan','Cinta Tanah Air'];
+const BLN=['Jul','Agu','Sep','Okt','Nov','Des','Jan','Feb','Mar','Apr','Mei','Jun'];
+const SM=['Ganjil','Genap'];
+
+// Skema modul: [kunci, label, tipe, opsi]. Modul dengan pk:1 menempel pada Paket Mengajar aktif; x:1 = dokumen panjang.
+const MOD={
+ paket:{n:'Paket Mengajar',i:'📦',f:[['mapel','Mata Pelajaran','dl'],['fase','Fase','sel',['A','B','C','D','E','F']],['kelas','Kelas / Rombel','text'],['smt','Semester','sel',SM],['thn','Tahun Pelajaran','text'],['jp','JP per Minggu','num']]},
+ cp:{n:'CP',t:'Capaian Pembelajaran (CP)',i:'🎯',pk:1,f:[['elemen','Elemen','text'],['cp','Deskripsi CP','area']]},
+ atp:{n:'ATP',t:'Alur Tujuan Pembelajaran (ATP)',i:'🧭',pk:1,f:[['urut','No. Urut','num'],['tp','Tujuan Pembelajaran','area'],['materi','Materi','text'],['smt','Semester','sel',SM],['jp','Alokasi JP','num'],['dim','Dimensi Profil Lulusan','multi',DIM],['pc','Topik Panca Cinta','multi',PC]]},
+ protaPromes:{n:'Prota & Promes',t:'Program Tahunan & Program Semester',i:'🗓️',pk:1,f:[['tp','Tujuan Pembelajaran','ref','atp'],['smt','Semester','sel',SM],['jp','Alokasi JP','num'],['bln','Bulan Pelaksanaan (Promes)','multi',BLN],['ket','Keterangan','text']]},
+ kktp:{n:'KKTP',t:'Kriteria Ketercapaian Tujuan Pembelajaran (KKTP)',i:'✅',pk:1,f:[['tp','Tujuan Pembelajaran','ref','atp'],['fmt','Format','sel',['Deskripsi Kriteria','Rubrik','Interval Nilai']],['krit','Kriteria / Rubrik / Interval','area']]},
+ modul:{n:'Modul Ajar / RPM',t:'Modul Ajar / Rencana Pembelajaran Mendalam (RPM)',i:'📘',pk:1,x:1,f:[
+  ['judul','Topik / Judul','text'],['tp','Tujuan Pembelajaran','ref','atp'],['waktu','Alokasi Waktu','text'],
+  ['kondisi','Identifikasi: Kondisi Awal Murid','area'],['awal','Asesmen Awal (opsional)','area'],['materi','Materi Pelajaran','area'],['dim','Dimensi Profil Lulusan','multi',DIM],
+  ['lintas','Lintas Disiplin Ilmu','text'],['pedagogi','Praktik Pedagogis','area'],['mitra','Kemitraan Pembelajaran','text'],['lingk','Lingkungan Pembelajaran','area'],['digital','Pemanfaatan Digital','text'],
+  ['pc','Topik Panca Cinta (KBC)','multi',PC],['insersi','Materi Insersi KBC','area'],
+  ['pawal','Pengalaman Belajar: Kegiatan Awal','area'],['paham','Kegiatan Inti: Memahami','area'],['apl','Kegiatan Inti: Mengaplikasi','area'],['refl','Kegiatan Inti: Merefleksi','area'],['tutup','Kegiatan Penutup','area'],
+  ['asProses','Asesmen Proses','area'],['asAkhir','Asesmen Akhir','area']]},
+ lkpd:{n:'LKPD',t:'Lembar Kerja Peserta Didik (LKPD)',i:'📝',pk:1,x:1,f:[['judul','Judul LKPD','text'],['modul','Modul / RPM','ref','modul'],['tujuan','Tujuan','area'],['alat','Alat dan Bahan','area'],['langkah','Petunjuk dan Langkah Kegiatan','area'],['tugas','Tugas / Soal','area'],['rubrik','Rubrik Penilaian','area'],['refl','Refleksi','area']]},
+ asesmen:{n:'Asesmen',i:'🧪',pk:1,x:1,f:[['judul','Nama Asesmen','text'],['jenis','Jenis','sel',['Diagnostik','Formatif','Sumatif']],['tp','Tujuan Pembelajaran','ref','atp'],['teknik','Teknik','sel',['Tes Tertulis','Observasi','Unjuk Kerja','Portofolio','Proyek']],['instr','Instrumen','area'],['rubrik','Rubrik / Pedoman Penskoran','area']]},
+ kisiKisi:{n:'Kisi-kisi',t:'Kisi-kisi Soal',i:'🧩',pk:1,f:[['judul','Jenis Ujian','text'],['tp','Tujuan Pembelajaran','ref','atp'],['materi','Materi','text'],['indikator','Indikator Soal','area'],['level','Level Kognitif','sel',['L1','L2','L3']],['bentuk','Bentuk Soal','sel',['Pilihan Ganda','Uraian']],['no','No. Soal','num']]},
+ kartuSoal:{n:'Kartu Soal',i:'🃏',pk:1,x:1,f:[['kisi','Kisi-kisi','ref','kisiKisi'],['no','No. Soal','num'],['soal','Butir Soal','area'],['opsi','Pilihan Jawaban','area'],['kunci','Kunci / Pedoman Penskoran','area']]},
+ analisisSoal:{n:'Analisis Soal',i:'📊',pk:1,f:[['judul','Nama Tes','text'],['kunci','Kunci Jawaban (contoh: ABCDA)','text'],['data','Jawaban Siswa (satu baris per siswa: Nama,JAWABAN)','area']]}
+};
+const ADM={
+ madrasah:{n:'Profil Madrasah',i:'🏫',f:[['nama','Nama Madrasah','text'],['npsn','NPSN / NSM','text'],['jenjang','Jenjang','sel',['MI','MTs','MA']],['alamat','Alamat','text'],['kota','Kota (untuk tanda tangan)','text'],['kepala','Nama Kepala Madrasah','text'],['nipKepala','NIP Kepala Madrasah','text'],['thn','Tahun Pelajaran Aktif','text']]},
+ users:{n:'Manajemen Guru',i:'👥',f:[['username','Username / NIP','text'],['nama','Nama Lengkap','text'],['nip','NIP','text'],['jabatan','Jabatan','text'],['pw','Password (isi untuk membuat / mengganti)','pw'],['aktif','Status','sel',['Aktif','Nonaktif']]]},
+ mapel:{n:'Mata Pelajaran',t:'Master Mata Pelajaran',i:'📚',f:[['nama','Nama Mata Pelajaran','text']]},
+ kalender:{n:'Kalender Akademik',i:'📅',f:[['thn','Tahun Pelajaran','text'],['mulai','Tanggal Mulai','date'],['selesai','Tanggal Selesai','date'],['jenis','Jenis','sel',['Awal Semester','Akhir Semester','Libur','Ujian','Kegiatan']],['ket','Keterangan','text']]}
+};
+const ALL={...ADM,...MOD},LS=['users','mapel','kalender'],LB={dash:['🏠','Dashboard'],profil:['👤','Profil']};
+const LAB={atp:x=>(x.urut+'. '+x.tp).slice(0,70),modul:x=>x.judul,kisiKisi:x=>(x.judul+' - '+(x.indikator||'')).slice(0,70)};
+const S={user:null,page:'dash',tab:'guru',c:{},paket:[],pk:null,md:null,rows:[],edit:null,an:null};
+
+// Lapisan data: memori sementara (preview) atau Firestore (produksi)
+let db,auth,F,AU;const mem={};
+const API={
+ async list(c,k,v){if(IS_PREVIEW)return(mem[c]||[]).filter(x=>!k||x[k]==v).map(x=>({...x}));
+  const q=k?F.query(F.collection(db,c),F.where(k,'==',v)):F.collection(db,c);
+  return(await F.getDocs(q)).docs.map(d=>({id:d.id,...d.data()}))},
+ async get(c,id){if(IS_PREVIEW)return(mem[c]||[]).find(x=>x.id==id)||null;
+  const s=await F.getDoc(F.doc(db,c,id));return s.exists()?{id:s.id,...s.data()}:null},
+ async save(c,o){o.updatedAt=Date.now();
+  if(IS_PREVIEW){const a=mem[c]=mem[c]||[];if(!o.id){o.id=uid();o.createdAt=Date.now()}
+   const i=a.findIndex(x=>x.id==o.id);if(i<0)a.push({...o});else a[i]={...a[i],...o};return o}
+  const{id,...d}=o;if(id){await F.setDoc(F.doc(db,c,id),d,{merge:true});return o}
+  d.createdAt=Date.now();o.id=(await F.addDoc(F.collection(db,c),d)).id;return o},
+ async del(c,id){if(IS_PREVIEW){mem[c]=(mem[c]||[]).filter(x=>x.id!=id);return}await F.deleteDoc(F.doc(db,c,id))}
+};
+
+// Data contoh: HANYA aktif saat IS_PREVIEW === true
+async function seed(){
+ const s='demo',h=await hash('guru123',s),g='guru1',b={guruId:g,paketId:'p1'};
+ Object.assign(mem,{
+  madrasah:[{id:'profil',nama:'MTs Contoh Nusantara',npsn:'20300000',jenjang:'MTs',alamat:'Jl. Pendidikan No. 1, Magelang',kota:'Magelang',kepala:'H. Ahmad Fauzi, M.Pd.',nipKepala:'196801011995031001',thn:'2026/2027'}],
+  users:[{id:g,username:g,nama:'Siti Aminah, S.Pd.I',nip:'198505052010012005',jabatan:'Guru Fikih',aktif:'Aktif',salt:s,hash:h}],
+  mapel:[{id:'m1',nama:'Fikih'}],
+  kalender:[{id:'k1',thn:'2026/2027',mulai:'2026-07-13',selesai:'2026-07-13',jenis:'Awal Semester',ket:'Awal semester ganjil'}],
+  paket:[{id:'p1',guruId:g,mapel:'Fikih',fase:'D',kelas:'VII A',smt:'Ganjil',thn:'2026/2027',jp:2}],
+  cp:[{id:'c1',...b,elemen:'Fikih Ibadah',cp:'Peserta didik memahami ketentuan thaharah dan salat.'}],
+  atp:[{id:'t1',...b,urut:1,tp:'Peserta didik mampu menjelaskan ketentuan thaharah.',materi:'Thaharah',smt:'Ganjil',jp:6,dim:['Penalaran Kritis'],pc:['Cinta Allah Swt. dan Rasul-Nya']},
+       {id:'t2',...b,urut:2,tp:'Peserta didik mampu mempraktikkan tata cara salat fardu.',materi:'Salat Fardu',smt:'Ganjil',jp:8,dim:['Kemandirian'],pc:['Cinta Diri dan Sesama']}],
+  analisisSoal:[{id:'a1',...b,judul:'Ulangan Harian 1',kunci:'ABCDA',data:'Ani,ABCDA\nBudi,ABCAA\nCici,ABDDB\nDedi,CBCDA\nEka,ABCDA\nFani,DACDB'}]
+ });
+}
+
+// Autentikasi hybrid: Admin = Firebase Auth, Guru = validasi ke koleksi users di Firestore
+async function login(f){
+ const u=f.elements.u.value.trim().toLowerCase(),p=f.elements.p.value;
+ if(S.tab=='admin'){
+  if(IS_PREVIEW){if(u!='admin@madrasah.id'||p!='admin123')throw Error('Email atau password Admin salah.');S.user={role:'admin',id:'admin',nama:'Admin Madrasah'}}
+  else{const r=await AU.signInWithEmailAndPassword(auth,u,p);S.user={role:'admin',id:r.user.uid,nama:r.user.email}}
+ }else{
+  const x=await API.get('users',u);
+  if(!x||x.aktif=='Nonaktif'||x.hash!=await hash(p,x.salt))throw Error('Username atau password salah.');
+  S.user={role:'guru',id:x.id,nama:x.nama,nip:x.nip,jabatan:x.jabatan}
+ }
+ S.page='dash'
+}
+
+async function load(){
+ const g=S.user.role=='guru',k=S.page;
+ if(!S.md)S.md=(await API.get('madrasah','profil'))||{};
+ if(g){S.paket=await API.list('paket','guruId',S.user.id);if(!S.paket.some(x=>x.id==S.pk))S.pk=S.paket[0]?.id||null}
+ if(k=='dash'){S.dash=await dashData();return}
+ if(k=='paket'){S.rows=S.paket;S.c.mapel=await API.list('mapel')}
+ else if(MOD[k]){S.rows=S.pk?await API.list(k,'paketId',S.pk):[];for(const f of MOD[k].f)if(f[2]=='ref')S.c[f[3]]=S.pk?await API.list(f[3],'paketId',S.pk):[]}
+ else if(LS.includes(k))S.rows=await API.list(k)
+}
+async function dashData(){
+ const ad=S.user.role=='admin',cs=Object.keys(MOD).filter(x=>x!='paket'),pk=ad?await API.list('paket'):S.paket,sets={};
+ for(const c of cs){const r=ad?await API.list(c):(await Promise.all(pk.map(p=>API.list(c,'paketId',p.id)))).flat();sets[c]={};r.forEach(x=>sets[c][x.paketId]=(sets[c][x.paketId]||0)+1)}
+ return{cs,pk,sets,gr:ad?await API.list('users'):[]}
+}
+
+const sorted=()=>[...S.rows].sort((a,b)=>(a.urut||a.no||0)-(b.urut||b.no||0)||String(a.mulai||'').localeCompare(b.mulai||'')||(a.createdAt||0)-(b.createdAt||0));
+const cell=(f,v,full)=>{if(f[2]=='ref'){const x=(S.c[f[3]]||[]).find(y=>y.id==v);return esc(x?LAB[f[3]](x):'-')}
+ if(Array.isArray(v))return esc(v.join(', ')||'-');const s=String(v??'');return esc(!full&&s.length>90?s.slice(0,90)+'…':s)||'-'};
+
+function field(f,v){const[n,l,t,o]=f;let h;
+ if(t=='area')h=`<textarea name="${n}" rows="4">${esc(v)}</textarea>`;
+ else if(t=='sel')h=`<select name="${n}">${o.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('')}</select>`;
+ else if(t=='ref')h=`<select name="${n}"><option value="">- pilih -</option>${(S.c[o]||[]).map(x=>`<option value="${x.id}" ${x.id==v?'selected':''}>${esc(LAB[o](x))}</option>`).join('')}</select>`;
+ else if(t=='multi')h=o.map(x=>`<label class="chk"><input type="checkbox" name="${n}" value="${x}" ${(v||[]).includes(x)?'checked':''}>${x}</label>`).join('');
+ else if(t=='dl')h=`<input name="${n}" list="dl" value="${esc(v)}"><datalist id="dl">${(S.c.mapel||[]).map(x=>`<option value="${esc(x.nama)}">`).join('')}</datalist>`;
+ else h=`<input name="${n}" type="${t=='num'?'number':t=='pw'?'password':t=='date'?'date':'text'}" value="${esc(v)}" ${t=='pw'?'autocomplete="new-password"':''}>`;
+ return`<label>${l}</label>${h}`}
+const collect=(m,f)=>{const o={};for(const[n,,t]of m.f)o[n]=t=='multi'?[...f.querySelectorAll(`[name="${n}"]:checked`)].map(i=>i.value):t=='num'?Number(f.elements[n].value)||0:f.elements[n].value.trim();return o};
+
+function loginView(){return`${IS_PREVIEW?'<div class="ban">MODE PREVIEW · Demo Guru: guru1 / guru123 · Demo Admin: admin@madrasah.id / admin123</div>':''}
+<div style="min-height:80vh;display:grid;place-items:center;padding:16px"><form id="lg" class="glass" style="width:min(400px,100%);padding:26px">
+<h2 style="text-align:center">📚 Perangkat Ajar Madrasah</h2><p style="text-align:center;color:var(--m)">Masuk untuk mengelola perangkat ajar Anda</p>
+<div class="bar" style="justify-content:center"><a data-a="tab" data-k="guru" class="btn ${S.tab=='guru'?'':'g'}">Guru</a><a data-a="tab" data-k="admin" class="btn ${S.tab=='admin'?'':'g'}">Admin</a></div>
+<label>${S.tab=='admin'?'Email Admin':'Username / NIP'}</label><input name="u" required autocomplete="username"><label>Password</label><input name="p" type="password" required autocomplete="current-password">
+<p><button class="btn" style="width:100%">Masuk</button></p></form></div>`}
+
+function dashView(){const d=S.dash,g=S.user.role=='guru';
+ const rows=d.pk.map(p=>`<tr><td>${esc(p.mapel)} ${esc(p.kelas)}<br><small>${p.smt} ${esc(p.thn)}${g?'':' · '+esc(d.gr.find(u=>u.id==p.guruId)?.nama||'')}</small></td>${d.cs.map(c=>`<td>${d.sets[c][p.id]?'✅ '+d.sets[c][p.id]:'–'}</td>`).join('')}</tr>`).join('');
+ return`<h2>🏠 Dashboard</h2><p style="color:var(--m)">${g?'Kelengkapan perangkat ajar pada setiap paket mengajar.':d.gr.length+' guru · '+d.pk.length+' paket mengajar'}</p>${rows?`<div class="tw glass"><table><tr><th>Paket</th>${d.cs.map(c=>`<th>${ALL[c].n}</th>`).join('')}</tr>${rows}</table></div>`:'<div class="empty">Belum ada data</div>'}`}
+function profView(){const u=S.user,m=S.md,r=(a,b)=>`<tr><th>${a}</th><td>${esc(b)||'-'}</td></tr>`;
+ return`<h2>👤 Profil</h2><div class="tw glass" style="padding:8px;max-width:640px;margin-top:12px"><table>${r('Nama',u.nama)+r('NIP',u.nip)+r('Jabatan',u.jabatan)+r('Madrasah',m.nama)+r('NPSN / NSM',m.npsn)+r('Alamat',m.alamat)+r('Kepala Madrasah',m.kepala)+r('NIP Kepala',m.nipKepala)}</table></div><p style="color:var(--m)">Data profil dikelola oleh Admin madrasah.</p>`}
+function madView(){return`<h2>🏫 Profil Madrasah</h2><form class="glass" data-f="mad" style="padding:18px;max-width:640px;margin-top:12px">${ALL.madrasah.f.map(f=>field(f,S.md[f[0]])).join('')}<p><button class="btn">Simpan</button></p></form>`}
+
+const rekap=()=>{const t={};S.rows.forEach(r=>t[r.smt]=(t[r.smt]||0)+(+r.jp||0));return`<p>Rekap Prota: ${Object.entries(t).map(([s,j])=>`Semester ${s} = ${j} JP`).join(' · ')||'-'}</p><h3 style="margin:18px 0 8px">Matriks Promes</h3><div class="tw glass"><table><tr><th>TP</th>${BLN.map(b=>`<th>${b}</th>`).join('')}</tr>${sorted().map(r=>`<tr><td>${cell(['tp','','ref','atp'],r.tp)}</td>${BLN.map(b=>`<td>${(r.bln||[]).includes(b)?'●':''}</td>`).join('')}</tr>`).join('')}</table></div>`};
+
+function anView(r){
+ const kunci=(r.kunci||'').toUpperCase().replace(/\s/g,''),rw=(r.data||'').split('\n').map(x=>x.trim()).filter(Boolean);
+ if(!kunci||rw.length<2)return'<div class="empty">Isi kunci jawaban dan minimal 2 siswa.</div>';
+ const st=rw.map(x=>{const[n,...j]=x.split(',');return{n,a:j.join('').trim().toUpperCase()}}),N=st.length,K=[...kunci];
+ const sc=st.map(s=>K.map((k,i)=>+(s.a[i]==k))),tot=sc.map(a=>a.reduce((x,y)=>x+y,0));
+ const mu=tot.reduce((x,y)=>x+y,0)/N,sd=Math.sqrt(tot.reduce((x,y)=>x+(y-mu)**2,0)/N)||1;
+ const ix=tot.map((_,i)=>i).sort((a,b)=>tot[b]-tot[a]),g=Math.max(1,Math.round(N*.27)),up=ix.slice(0,g),lo=ix.slice(-g);
+ let spq=0;
+ const tr=K.map((k,i)=>{const p=sc.reduce((a,x)=>a+x[i],0)/N;spq+=p*(1-p);
+  const D=(up.reduce((a,j)=>a+sc[j][i],0)-lo.reduce((a,j)=>a+sc[j][i],0))/g;
+  const mp=p?sc.reduce((a,x,j)=>a+(x[i]?tot[j]:0),0)/(p*N):0;
+  const rb=p>0&&p<1?(mp-mu)/sd*Math.sqrt(p/(1-p)):0,o={};
+  st.forEach(s=>{const c=s.a[i]||'-';o[c]=(o[c]||0)+1});
+  return`<tr><td>${i+1}</td><td>${p.toFixed(2)} (${p<.3?'Sukar':p>.7?'Mudah':'Sedang'})</td><td>${D.toFixed(2)} (${D>=.4?'Baik sekali':D>=.3?'Baik':D>=.2?'Cukup':'Jelek'})</td><td>${rb.toFixed(2)} (${rb>=.3?'Valid':'Tidak valid'})</td><td>${Object.entries(o).sort().map(([c,n])=>(c==k?'<b>'+c+'</b>':esc(c))+':'+n).join(' ')}</td></tr>`}).join('');
+ const kr=K.length>1?K.length/(K.length-1)*(1-spq/(sd*sd)):0;
+ return`<div id="ex"><h3 style="margin:18px 0 8px">Hasil Analisis: ${esc(r.judul)}</h3><p>Jumlah siswa ${N} · Rata-rata skor ${mu.toFixed(1)} · Reliabilitas KR-20 ${kr.toFixed(2)} (${kr>=.7?'Tinggi':kr>=.4?'Sedang':'Rendah'})</p><div class="tw glass"><table><tr><th>No</th><th>Tingkat Kesukaran</th><th>Daya Pembeda</th><th>Validitas (r pbis, ambang 0,30)</th><th>Sebaran Jawaban (kunci tebal)</th></tr>${tr}</table></div></div>`}
+
+function listView(){
+ const k=S.page,m=ALL[k],ed=!!MOD[k]||S.user.role=='admin',ttl=`<h2>${m.i} ${m.t||m.n}</h2>`;
+ if(m.pk&&!S.pk)return`${ttl}<div class="empty">Buat Paket Mengajar terlebih dahulu pada menu Paket Mengajar.</div>`;
+ const cols=(m.x?m.f.slice(0,3):m.f.slice(0,6)).filter(f=>f[2]!='pw'),rows=sorted();
+ const act=r=>(k=='analisisSoal'?`<a data-a="an" data-id="${r.id}">Analisis</a> · `:'')+(ed?`<a data-a="edit" data-id="${r.id}">Ubah</a> · <a data-a="del" data-id="${r.id}">Hapus</a>`:'');
+ const sel=k=='analisisSoal'&&S.an?rows.find(r=>r.id==S.an):null;
+ const ex=sel?anView(sel):k=='protaPromes'&&rows.length?rekap():'';
+ return`<div class="bar">${ttl}<span>${ed?'<button class="btn" data-a="new">+ Tambah</button> ':''}<button class="btn g" data-a="print">Cetak / PDF</button></span></div>${rows.length?`<div class="tw glass"><table><tr>${cols.map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr>${rows.map(r=>`<tr>${cols.map(f=>`<td>${cell(f,r[f[0]])}</td>`).join('')}<td style="white-space:nowrap">${act(r)}</td></tr>`).join('')}</table></div>`:'<div class="empty">Belum ada data</div>'}${ex}`}
+
+function render(){
+ const u=S.user,app=$('#app');
+ if(!u){app.innerHTML=loginView();return}
+ const g=u.role=='guru',k=S.page;
+ const nav=g?['dash','profil','paket','kalender','cp','atp','protaPromes','kktp','modul','lkpd','asesmen','kisiKisi','kartuSoal','analisisSoal']:['dash','madrasah','users','mapel','kalender'];
+ const lb=x=>LB[x]||[ALL[x].i,ALL[x].n];
+ const sel=g&&MOD[k]?.pk&&S.paket.length?`<select data-a="pk" style="width:auto;max-width:100%">${S.paket.map(p=>`<option value="${p.id}" ${p.id==S.pk?'selected':''}>${esc(p.mapel)} · ${esc(p.kelas)} · ${p.smt} ${esc(p.thn)}</option>`).join('')}</select>`:'';
+ const body=k=='dash'?dashView():k=='profil'?profView():k=='madrasah'?madView():listView();
+ app.innerHTML=`${IS_PREVIEW?'<div class="ban">MODE PREVIEW: data hanya di memori sementara dan tidak tersimpan ke Firebase</div>':''}<nav id="nav" class="glass">${nav.map(x=>`<a data-a="go" data-k="${x}" class="${x==k?'on':''}">${lb(x).join(' ')}</a>`).join('')}<a data-a="out">🚪 Keluar</a></nav><main><div class="bar"><div><b>${esc(u.nama)}</b> <span class="tag">${g?'Guru':'Admin'}</span></div>${sel}</div>${body}</main>`}
+
+function modal(){const m=ALL[S.page];document.body.insertAdjacentHTML('beforeend',`<div class="modal"><form class="glass" style="width:min(640px,100%);max-height:92vh;overflow:auto;padding:20px;background:#fff"><h3>${S.edit.id?'Ubah':'Tambah'} ${m.t||m.n}</h3>${m.f.map(f=>field(f,S.edit[f[0]])).join('')}<div class="bar" style="margin-top:16px"><button type="button" class="btn g" data-a="x">Batal</button><button class="btn">Simpan</button></div></form></div>`)}
+
+async function saveForm(f){
+ const k=S.page,m=ALL[k],o={...S.edit,...collect(m,f)},[n0,,t0]=m.f[0];
+ if(['text','area','dl'].includes(t0)&&!o[n0])throw Error('Kolom pertama wajib diisi.');
+ if(k=='users'){
+  const id=S.edit?.id||o.username.toLowerCase().replace(/\s/g,'');
+  if(!id)throw Error('Username wajib diisi.');
+  o.id=id;o.username=id;
+  if(o.pw){o.salt=uid();o.hash=await hash(o.pw,o.salt)}else if(!S.edit?.id)throw Error('Password wajib diisi untuk guru baru.');
+  delete o.pw
+ }else if(MOD[k]){o.guruId=S.user.id;if(k!='paket')o.paketId=S.pk}
+ await API.save(k,o);
+ if(k=='paket'&&!S.pk)S.pk=o.id;
+ S.edit=null;$('.modal')?.remove()
+}
+
+function print(){
+ const k=S.page,m=ALL[k],md=S.md,cols=m.f.filter(f=>f[2]!='pw'),rows=sorted(),p=m.pk?S.paket.find(x=>x.id==S.pk):null;
+ const tbl=m.x?rows.map(r=>`<table style="margin:12px 0">${cols.map(f=>`<tr><th style="width:28%">${f[1]}</th><td>${cell(f,r[f[0]],1)}</td></tr>`).join('')}</table>`).join(''):`<table><tr>${cols.map(f=>`<th>${f[1]}</th>`).join('')}</tr>${rows.map(r=>`<tr>${cols.map(f=>`<td>${cell(f,r[f[0]],1)}</td>`).join('')}</tr>`).join('')}</table>`;
+ const body=$('#ex')?$('#ex').innerHTML:tbl,tt=S.user.role=='admin'?'':`<td style="border:0;text-align:right">${esc(md.kota)}, ${new Date().toLocaleDateString('id-ID',{dateStyle:'long'})}<br>Guru Mata Pelajaran<br><br><br><br><u>${esc(S.user.nama)}</u><br>NIP. ${esc(S.user.nip)}</td>`;
+ $('#pr').innerHTML=`<div style="text-align:center"><h3>${esc(md.nama)}</h3><div>${esc(md.alamat)}</div><hr><h3>${(m.t||m.n).toUpperCase()}</h3>${p?`<div>${esc(p.mapel)} · Kelas ${esc(p.kelas)} · Semester ${p.smt} · ${esc(p.thn)}</div>`:''}</div>${body}<table style="margin-top:30px;border:0"><tr><td style="border:0">Mengetahui,<br>Kepala Madrasah<br><br><br><br><u>${esc(md.kepala)}</u><br>NIP. ${esc(md.nipKepala)}</td>${tt}</tr></table>`;
+ window.print()
+}
+
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
+ try{
+  if(a=='tab'){S.tab=t.dataset.k;render()}
+  else if(a=='go'){S.page=t.dataset.k;S.an=null;await load();render()}
+  else if(a=='out'){if(!IS_PREVIEW&&AU)await AU.signOut(auth);Object.assign(S,{user:null,md:null,pk:null,paket:[],page:'dash'});render()}
+  else if(a=='new'){S.edit={};modal()}
+  else if(a=='edit'){S.edit=S.rows.find(x=>x.id==id);modal()}
+  else if(a=='del'){if(confirm('Hapus data ini?')){await API.del(S.page,id);await load();render()}}
+  else if(a=='x')$('.modal')?.remove();
+  else if(a=='an'){S.an=id;render()}
+  else if(a=='print')print()
+ }catch(er){toast(er.message)}
+});
+document.addEventListener('change',async e=>{if(e.target.dataset.a=='pk'){S.pk=e.target.value;await load();render()}});
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target;
+ try{
+  if(f.id=='lg')await login(f);
+  else if(f.dataset.f=='mad'){await API.save('madrasah',{id:'profil',...collect(ALL.madrasah,f)});S.md=null;toast('Profil madrasah tersimpan')}
+  else await saveForm(f);
+  await load();render()
+ }catch(er){toast(er.code=='permission-denied'?'Akses ditolak oleh aturan keamanan Firestore.':String(er.code||'').startsWith('auth/')?'Email atau password Admin salah.':er.message)}
+});
+
+async function init(){
+ try{
+  if(IS_PREVIEW)await seed();
+  else{const B='https://www.gstatic.com/firebasejs/10.12.2/',[a,u,f]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);const app=a.initializeApp(firebaseConfig);auth=u.getAuth(app);AU=u;F=f;db=f.getFirestore(app)}
+  // PWA: Service Worker dibuat dinamis lewat Blob (sebagian browser membatasi; gagal tanpa mengganggu aplikasi)
+  try{if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const w=new Blob(["const C='pam1';self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('fetch',e=>{if(e.request.mode!=='navigate')return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(C).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request)))})"],{type:'text/javascript'});navigator.serviceWorker.register(URL.createObjectURL(w)).catch(()=>{})}}catch(e){}
+  render()
+ }catch(e){$('#app').innerHTML='<div class="empty">Gagal memuat aplikasi: '+esc(e.message)+'</div>'}
+}
+init();
+</script>
+</body>
+</html>
